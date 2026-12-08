@@ -21,6 +21,7 @@ the only supported way to change the schema.
 |---|---|---|
 | `V1` | `initial_schema` | Immutable. Applied. Tables: `payment_operations`, `idempotency_records`. |
 | `V2` | `idempotency_scope_and_operation_history` | Additive. Scopes idempotency keys, tightens payment invariants, adds attempt and transition history. |
+| `V3` | `retry_reconciliation_and_simulation` | Additive. Extends the status CHECK with `RETRY_SCHEDULED`, adds worker partial indexes, reconciliation history and the simulation scenario column. |
 
 `V1__initial_schema.sql` is never edited. Its checksum is recorded in
 `flyway_schema_history`; modifying it would make every existing database fail
@@ -75,6 +76,40 @@ a decision about each one; these two tables are where that sequence lives.
 
 `payment_operations.version` backs JPA `@Version`. Two concurrent transitions on
 the same operation can no longer silently overwrite each other.
+
+## V3 in detail
+
+### 1. The lifecycle CHECK gains `RETRY_SCHEDULED`
+
+V1 constrained `status` to six values. V1 is immutable, so V3 drops the
+constraint **if it exists** and recreates it under the same name with
+`RETRY_SCHEDULED` added. Without this, PostgreSQL rejects the first scheduled
+retry with `chk_payment_operation_status`; the migration test would catch it.
+
+### 2. Worker indexes
+
+```sql
+CREATE INDEX idx_ops_due_retry ON payment_operations (next_attempt_at)
+    WHERE status = 'RETRY_SCHEDULED';
+CREATE INDEX idx_ops_stale_processing ON payment_operations (last_attempt_at)
+    WHERE status = 'PROCESSING';
+```
+
+Both are partial, so they stay small regardless of terminal history.
+
+### 3. Reconciliation history
+
+`payment_operation_reconciliations` stores one row per provider lookup, with
+`UNIQUE (operation_id, reconciliation_number)`, the trigger source
+(`AUTOMATED`/`MANUAL`), the outcome, the provider reference and the detail. A row
+is inserted before the lookup and completed afterwards, so an interrupted lookup
+remains visible. `outcome` is `NOT NULL` with a safe default of `STILL_UNKNOWN`.
+
+### 4. Simulation scenario
+
+`payment_operations.simulation_scenario` records which fault produced the
+operation, so a retry replays the same scenario. It is nullable and constrained
+to `^[A-Z0-9_]{1,40}$` when present.
 
 ## Rollback implications
 

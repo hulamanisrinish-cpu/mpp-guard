@@ -55,6 +55,7 @@ public abstract class AbstractIntegrationTest {
     void resetDatabase() {
         jdbcTemplate.execute("""
                 TRUNCATE TABLE payment_operation_events,
+                               payment_operation_reconciliations,
                                payment_operation_attempts,
                                idempotency_records,
                                payment_operations

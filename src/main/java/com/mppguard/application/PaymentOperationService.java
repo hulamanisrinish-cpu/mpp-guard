@@ -170,6 +170,11 @@ public class PaymentOperationService {
                 fingerprint.value(),
                 now));
 
+        // Stored so a retry worker replays the same injected fault rather than
+        // silently turning a simulated failure into a success.
+        operation.setSimulationScenario(command.simulationScenario());
+        operations.saveAndFlush(operation);
+
         events.save(PaymentOperationEventEntity.record(
                 operation.getId(), null, OperationStatus.PENDING,
                 TransitionActor.CLIENT, "OPERATION_CREATED", now));

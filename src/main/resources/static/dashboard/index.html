@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MPP Guard — Reliability Console</title>
+  <meta name="description" content="Operations dashboard for MPP Guard, a payment reliability and failure-simulation toolkit.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css?v=5">
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">MG</span>
+      <div class="brand-text">
+        <strong>MPP Guard</strong>
+        <span>Reliability console</span>
+      </div>
+    </div>
+
+    <nav aria-label="Dashboard sections">
+      <button type="button" class="nav-item is-active" data-view="overview">
+        <span class="nav-icon" aria-hidden="true">◧</span> Overview
+      </button>
+      <button type="button" class="nav-item" data-view="operations">
+        <span class="nav-icon" aria-hidden="true">≡</span> Operations
+      </button>
+      <button type="button" class="nav-item" data-view="analytics">
+        <span class="nav-icon" aria-hidden="true">◔</span> Analytics
+      </button>
+      <button type="button" class="nav-item" data-view="simulation">
+        <span class="nav-icon" aria-hidden="true">⚡</span> Failure simulation
+      </button>
+      <button type="button" class="nav-item" data-view="health">
+        <span class="nav-icon" aria-hidden="true">✚</span> System health
+      </button>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="api-status">
+        <span class="dot" id="api-dot" aria-hidden="true"></span>
+        <span id="api-label">Connecting…</span>
+      </div>
+      <p>Every scenario here is simulated. No real money moves and no provider credentials are used.</p>
+      <a class="foot-link" href="/swagger-ui.html">API reference ↗</a>
+    </div>
+  </aside>
+
+  <main id="main" tabindex="-1">
+    <header class="topbar">
+      <div>
+        <h1 id="view-title">Overview</h1>
+        <p id="view-subtitle" class="subtitle">Payment reliability at a glance, from persisted data.</p>
+      </div>
+      <div class="topbar-actions">
+        <span class="updated" id="updated" aria-live="polite"></span>
+        <button type="button" class="btn btn-ghost" id="refresh">Refresh</button>
+      </div>
+    </header>
+
+    <div id="banner" class="banner" role="alert" hidden></div>
+
+    <!-- Overview -->
+    <section class="view" id="view-overview" aria-labelledby="view-title">
+      <div class="stat-grid" id="overview-stats" aria-busy="true"></div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Recent operations</h2>
+          <button type="button" class="link-btn" data-goto="operations">View all →</button>
+        </div>
+        <div class="table-wrap" id="recent-table" aria-live="polite">
+          <div class="skeleton-row"></div><div class="skeleton-row"></div><div class="skeleton-row"></div>
+        </div>
+      </div>
+
+      <div class="panel split">
+        <div>
+          <h2>What this console shows</h2>
+          <p class="muted">
+            Each payment operation is created with an idempotency key, executed once, and either
+            resolves or waits for a bounded, jittered retry. Ambiguous provider outcomes are never
+            retried: they stay <strong>UNKNOWN</strong> until reconciliation reports what happened.
+          </p>
+        </div>
+        <ul class="legend" aria-label="Status legend">
+          <li><span class="badge" data-status="SUCCEEDED">SUCCEEDED</span><span>settled</span></li>
+          <li><span class="badge" data-status="FAILED">FAILED</span><span>terminal, not retryable</span></li>
+          <li><span class="badge" data-status="RETRY_SCHEDULED">RETRY_SCHEDULED</span><span>waiting for next attempt</span></li>
+          <li><span class="badge" data-status="UNKNOWN">UNKNOWN</span><span>outcome unresolved</span></li>
+          <li><span class="badge" data-status="REQUIRES_RECONCILIATION">REQUIRES_RECONCILIATION</span><span>needs an operator</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- Operations -->
+    <section class="view" id="view-operations" hidden>
+      <form class="filters" id="filters" role="search">
+        <label>Search
+          <input type="search" name="q" placeholder="Reference or provider reference">
+        </label>
+        <label>Status
+          <select name="status">
+            <option value="">Any status</option>
+            <option>PENDING</option>
+            <option>PROCESSING</option>
+            <option>RETRY_SCHEDULED</option>
+            <option>SUCCEEDED</option>
+            <option>FAILED</option>
+            <option>UNKNOWN</option>
+            <option>REQUIRES_RECONCILIATION</option>
+          </select>
+        </label>
+        <label>Protocol
+          <input type="text" name="protocol" placeholder="e.g. simulated">
+        </label>
+        <label>Created from
+          <input type="datetime-local" name="from">
+        </label>
+        <label>Created to
+          <input type="datetime-local" name="to">
+        </label>
+        <div class="filter-actions">
+          <button class="btn btn-primary" type="submit">Apply</button>
+          <button class="btn btn-ghost" type="button" id="filters-reset">Reset</button>
+        </div>
+      </form>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Operations</h2>
+          <span class="muted" id="operations-count"></span>
+        </div>
+        <div class="table-wrap" id="operations-table" aria-live="polite"></div>
+        <div class="pager">
+          <button class="btn btn-ghost" type="button" id="prev-page">← Previous</button>
+          <span class="muted" id="page-label"></span>
+          <button class="btn btn-ghost" type="button" id="next-page">Next →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Analytics -->
+    <section class="view" id="view-analytics" hidden>
+      <div class="analytics-grid">
+        <div class="panel">
+          <h2>Status distribution</h2>
+          <div class="bars" id="status-bars" aria-live="polite"></div>
+        </div>
+        <div class="panel">
+          <h2>Failure categories</h2>
+          <div class="bars" id="category-bars"></div>
+        </div>
+        <div class="panel">
+          <h2>Attempts per operation</h2>
+          <div class="bars" id="retry-bars"></div>
+        </div>
+        <div class="panel">
+          <h2>Provider outcomes</h2>
+          <div class="bars" id="outcome-bars"></div>
+        </div>
+        <div class="panel panel-wide">
+          <div class="panel-head">
+            <h2>Operation trend</h2>
+            <span class="muted">Last 14 days (UTC)</span>
+          </div>
+          <div id="trend" class="trend" aria-live="polite"></div>
+          <div class="trend-legend" aria-hidden="true">
+            <span><i class="swatch swatch-ok"></i>Succeeded</span>
+            <span><i class="swatch swatch-bad"></i>Failed</span>
+            <span><i class="swatch swatch-warn"></i>Ambiguous</span>
+          </div>
+        </div>
+        <div class="panel panel-wide">
+          <div class="panel-head">
+            <h2>Provider latency</h2>
+            <span class="muted">From recorded attempt timings</span>
+          </div>
+          <div class="stat-grid stat-grid-compact" id="latency-stats"></div>
+          <p class="muted small">
+            Percentiles are computed by PostgreSQL over persisted latency samples. A fresh
+            environment with one attempt has a meaningful p99 only in the arithmetic sense.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Simulation -->
+    <section class="view" id="view-simulation" hidden>
+      <div class="notice">
+        <strong>Simulation only.</strong> These scenarios use an in-process provider. No network
+        calls are made, no credentials are required and no real money can move.
+      </div>
+
+      <div class="simulation-grid">
+        <div class="panel">
+          <h2>Trigger a scenario</h2>
+          <form id="simulation-form" class="form-grid">
+            <label>Amount (minor units)
+              <input type="number" name="amount" min="1" max="999999999" value="2500" required>
+            </label>
+            <label>Currency
+              <select name="currency">
+                <option>USD</option><option>EUR</option><option>GBP</option>
+              </select>
+            </label>
+            <label>Scenario
+              <select name="scenario" id="scenario-select"></select>
+            </label>
+            <label>Client scope (optional)
+              <input type="text" name="clientId" placeholder="default">
+            </label>
+            <button class="btn btn-primary" type="submit">Create simulated operation</button>
+          </form>
+          <div id="simulation-result" class="simulation-result" aria-live="polite"></div>
+        </div>
+
+        <div class="panel">
+          <h2>Scenario catalogue</h2>
+          <ul class="scenario-list" id="scenario-list"></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Health -->
+    <section class="view" id="view-health" hidden>
+      <div class="stat-grid stat-grid-compact" id="health-stats" aria-live="polite"></div>
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Background workers</h2>
+          <span class="muted">Last observed sweep</span>
+        </div>
+        <div class="table-wrap" id="workers-table"></div>
+      </div>
+      <div class="panel">
+        <h2>Metrics</h2>
+        <p class="muted">
+          Prometheus metrics are exposed at <code>/actuator/prometheus</code>. The scrape includes
+          operation outcomes, idempotency results, retries, reconciliation outcomes, worker
+          failures and provider           attempt latency, all with bounded label sets. Counters appear after their first event.
+        </p>
+        <a class="btn btn-ghost" href="/actuator/prometheus" target="_blank" rel="noopener">Open metrics endpoint ↗</a>
+        <a class="btn btn-ghost" href="/actuator/health" target="_blank" rel="noopener">Open health endpoint ↗</a>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Operation detail -->
+<div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
+<aside class="drawer" id="drawer" aria-label="Operation details" aria-hidden="true" hidden>
+  <div class="drawer-head">
+    <div>
+      <span class="eyebrow">Payment operation</span>
+      <h2 id="drawer-title">Loading…</h2>
+    </div>
+    <button type="button" class="icon-btn" id="drawer-close" aria-label="Close details">✕</button>
+  </div>
+  <div class="drawer-body" id="drawer-body"></div>
+</aside>
+
+<script type="module" src="app.js?v=5"></script>
+</body>
+</html>

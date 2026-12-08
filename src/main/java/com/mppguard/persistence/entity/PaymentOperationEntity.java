@@ -83,6 +83,10 @@ public class PaymentOperationEntity {
     @Column(name = "provider_idempotency_key", length = 255)
     private String providerIdempotencyKey;
 
+    /** Simulation scenario that produced this operation, replayable by retries. */
+    @Column(name = "simulation_scenario", length = 40)
+    private String simulationScenario;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -204,6 +208,14 @@ public class PaymentOperationEntity {
 
     public void setLastAttemptAt(Instant lastAttemptAt) {
         this.lastAttemptAt = lastAttemptAt;
+    }
+
+    public String getSimulationScenario() {
+        return simulationScenario;
+    }
+
+    public void setSimulationScenario(String simulationScenario) {
+        this.simulationScenario = simulationScenario;
     }
 
     public String getProviderIdempotencyKey() {

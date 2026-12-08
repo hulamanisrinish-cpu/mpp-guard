@@ -8,10 +8,7 @@ superseding a decision means adding a new ADR that names it.
 |---|---|---|
 | [0001](0001-database-backed-idempotency.md) | Database-backed, scoped idempotency | Accepted |
 | [0002](0002-domain-vs-persistence.md) | Domain rules stay pure; the aggregate is a JPA entity | Accepted |
-
-## Planned
-
-- 0003 — Retry safety and the failure taxonomy (Phase 4)
-- 0004 — Uncertain outcomes and reconciliation workflow (Phase 4)
-- 0005 — Failure injection isolation (Phase 5)
-- 0006 — MPP adapter boundary and why compatibility is unverified (Phase 5+)
+| [0003](0003-durable-retry-scheduling.md) | Durable retry scheduling in PostgreSQL | Accepted |
+| [0004](0004-unknown-outcomes-and-reconciliation.md) | Uncertainty is a state; reconciliation is the only exit | Accepted |
+| [0005](0005-simulation-isolation.md) | Failure injection stays behind the provider port | Accepted |
+| [0006](0006-mpp-adapter-boundary.md) | The MPP adapter is a boundary, not an implementation | Accepted |

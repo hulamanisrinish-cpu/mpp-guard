@@ -18,18 +18,24 @@ public enum FailureCategory {
     /** Credentials or configuration are wrong. Requires a human. */
     AUTH_OR_CONFIG(false),
 
-    /** Transport failed before the request could reach the provider. No side effect. */
-    TRANSIENT_PRE_SEND(true),
-
     /** Provider signalled back-pressure. Safe to retry after the indicated delay. */
     RATE_LIMITED(true),
+
+    /** Transport failed before the request could reach the provider. No side effect. */
+    TRANSIENT_PRE_SEND(true),
 
     /**
      * The outcome cannot be determined: a read timeout, a connection dropped
      * mid-response, an unreadable provider error. Never retried blindly —
      * reconciliation decides first.
      */
-    AMBIGUOUS(false);
+    AMBIGUOUS(false),
+
+    /**
+     * Reconciliation proved the payment was never settled. Terminal and not
+     * retryable by the engine: a human decides whether to submit a new payment.
+     */
+    CONFIRMED_NOT_SETTLED(false);
 
     private final boolean retryable;
 

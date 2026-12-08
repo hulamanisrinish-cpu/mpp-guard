@@ -8,6 +8,9 @@ import com.mppguard.domain.exception.InvalidIdempotencyKeyException;
 import com.mppguard.domain.exception.MissingIdempotencyKeyException;
 import com.mppguard.domain.exception.OperationNotFoundException;
 import com.mppguard.domain.exception.UnsupportedProtocolException;
+import com.mppguard.domain.exception.InvalidReconciliationStateException;
+import com.mppguard.domain.exception.InvalidSimulationScenarioException;
+import com.mppguard.domain.exception.UnsupportedReconciliationException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -79,6 +82,24 @@ public class GlobalExceptionHandler {
     ResponseEntity<ApiErrorResponse> handleUnsupportedProtocol(UnsupportedProtocolException exception,
                                                                HttpServletRequest request) {
         return build(ErrorCode.UNSUPPORTED_PROTOCOL, exception.getMessage(), request);
+    }
+
+    @ExceptionHandler(InvalidSimulationScenarioException.class)
+    ResponseEntity<ApiErrorResponse> handleInvalidScenario(InvalidSimulationScenarioException exception,
+                                                          HttpServletRequest request) {
+        return build(ErrorCode.INVALID_SIMULATION_SCENARIO, exception.getMessage(), request);
+    }
+
+    @ExceptionHandler(InvalidReconciliationStateException.class)
+    ResponseEntity<ApiErrorResponse> handleInvalidReconciliationState(
+            InvalidReconciliationStateException exception, HttpServletRequest request) {
+        return build(ErrorCode.RECONCILIATION_NOT_ALLOWED, exception.getMessage(), request);
+    }
+
+    @ExceptionHandler(UnsupportedReconciliationException.class)
+    ResponseEntity<ApiErrorResponse> handleUnsupportedReconciliation(
+            UnsupportedReconciliationException exception, HttpServletRequest request) {
+        return build(ErrorCode.RECONCILIATION_UNSUPPORTED, exception.getMessage(), request);
     }
 
     @ExceptionHandler(InvalidOperationTransitionException.class)

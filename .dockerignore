@@ -1,0 +1,16 @@
+.git
+.github
+target
+.idea
+.vscode
+*.iml
+.env
+.env.*
+!.env.example
+docs
+assets
+benchmark
+README.md
+CHANGELOG.md
+CONTRIBUTING.md
+SECURITY.md

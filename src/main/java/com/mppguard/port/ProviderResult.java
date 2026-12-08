@@ -9,7 +9,7 @@ package com.mppguard.port;
  * {@link Uncertain} explicitly.
  */
 public sealed interface ProviderResult
-        permits ProviderResult.Approved, ProviderResult.Declined,
+        permits ProviderResult.Approved, ProviderResult.Declined, ProviderResult.RateLimited,
         ProviderResult.Transient, ProviderResult.Uncertain {
 
     /** The provider accepted and applied the payment. */
@@ -18,6 +18,13 @@ public sealed interface ProviderResult
 
     /** The provider definitively refused. Never retry this request unchanged. */
     record Declined(String code, String message) implements ProviderResult {
+    }
+
+    /**
+     * The provider refused to process the request right now but nothing was
+     * applied. Retryable after at least {@code retryAfterSeconds}.
+     */
+    record RateLimited(int retryAfterSeconds, String message) implements ProviderResult {
     }
 
     /** A retryable failure that provably produced no payment side effect. */

@@ -27,13 +27,14 @@ class OperationStatusTest {
     }
 
     @Test
-    @DisplayName("PROCESSING may resolve, become unknown, or be escalated")
+    @DisplayName("PROCESSING may resolve, wait to retry, become unknown, or be escalated")
     void processingTransitions() {
         assertThat(OperationStatus.PROCESSING.allowedTransitions())
                 .containsExactlyInAnyOrder(
                         OperationStatus.SUCCEEDED,
                         OperationStatus.FAILED,
                         OperationStatus.UNKNOWN,
+                        OperationStatus.RETRY_SCHEDULED,
                         OperationStatus.REQUIRES_RECONCILIATION);
     }
 
@@ -41,6 +42,16 @@ class OperationStatusTest {
     @DisplayName("PROCESSING may never go back to PENDING")
     void processingCannotReturnToPending() {
         assertThat(OperationStatus.PROCESSING.canTransitionTo(OperationStatus.PENDING)).isFalse();
+    }
+
+    @Test
+    @DisplayName("A scheduled retry may be dispatched, fail terminally, or become unknown")
+    void retryScheduledTransitions() {
+        assertThat(OperationStatus.RETRY_SCHEDULED.allowedTransitions())
+                .containsExactlyInAnyOrder(
+                        OperationStatus.PROCESSING, OperationStatus.FAILED, OperationStatus.UNKNOWN);
+        assertThat(OperationStatus.RETRY_SCHEDULED.canTransitionTo(OperationStatus.SUCCEEDED)).isFalse();
+        assertThat(OperationStatus.RETRY_SCHEDULED.isTerminal()).isFalse();
     }
 
     @Test
@@ -105,6 +116,7 @@ class OperationStatusTest {
     @DisplayName("A legal move does not raise")
     void legalTransitionIsAccepted() {
         OperationStatus.PROCESSING.requireTransitionTo(OperationStatus.UNKNOWN);
+        OperationStatus.PROCESSING.requireTransitionTo(OperationStatus.RETRY_SCHEDULED);
     }
 
     @Test
@@ -116,6 +128,6 @@ class OperationStatusTest {
         assertThat(FailureCategory.RATE_LIMITED.isRetryable()).isTrue();
         assertThat(FailureCategory.DETERMINISTIC_DECLINE.isRetryable()).isFalse();
         assertThat(FailureCategory.VALIDATION_REJECTED.isRetryable()).isFalse();
-        assertThat(FailureCategory.AUTH_OR_CONFIG.isRetryable()).isFalse();
+        assertThat(FailureCategory.CONFIRMED_NOT_SETTLED.isRetryable()).isFalse();
     }
 }

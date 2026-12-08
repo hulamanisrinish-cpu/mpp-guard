@@ -8,11 +8,14 @@ import java.util.UUID;
  * @param providerIdempotencyKey stable per operation, so that any replay is
  *                               deduplicated by a provider that supports it
  * @param operationId            MPP Guard's own identifier, useful for tracing
+ * @param simulationScenario     scenario name for the simulated provider only;
+ *                               real adapters must ignore it
  */
 public record ProviderRequest(
         String providerIdempotencyKey,
         UUID operationId,
         long amount,
         String currency,
-        String protocol) {
+        String protocol,
+        String simulationScenario) {
 }

@@ -53,10 +53,12 @@ Useful endpoints once running:
 
 | URL | Purpose |
 |---|---|
+| `http://localhost:8080/` | Dashboard (overview, operations, analytics, simulation, health) |
 | `http://localhost:8080/actuator/health` | Liveness / readiness |
 | `http://localhost:8080/actuator/prometheus` | Metrics |
 | `http://localhost:8080/swagger-ui.html` | OpenAPI UI |
 | `http://localhost:8080/v3/api-docs` | OpenAPI JSON |
+| `http://localhost:8080/api/v1/simulations/scenarios` | Simulation scenario catalogue |
 
 ## Configuration
 

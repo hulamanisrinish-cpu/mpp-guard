@@ -17,6 +17,10 @@ import com.mppguard.port.ProviderResult;
  *       {@code FAILED}, because a timeout does not prove that money did not move.</li>
  *   <li>Only {@code Approved} reaches {@code SUCCEEDED}.</li>
  * </ul>
+ *
+ * <p>Retry scheduling is deliberately <em>not</em> decided here: the mapper says
+ * "this attempt failed retryably", and the execution service applies the bounded
+ * retry policy.
  */
 public final class ProviderOutcomeMapper {
 
@@ -31,6 +35,9 @@ public final class ProviderOutcomeMapper {
             case ProviderResult.Declined declined -> new ResolvedOutcome(
                     OperationStatus.FAILED, FailureCategory.DETERMINISTIC_DECLINE,
                     declined.message(), AttemptOutcome.DECLINED, null);
+            case ProviderResult.RateLimited rateLimited -> new ResolvedOutcome(
+                    OperationStatus.FAILED, FailureCategory.RATE_LIMITED,
+                    rateLimited.message(), AttemptOutcome.TRANSIENT_FAILURE, null);
             case ProviderResult.Transient transientFailure -> new ResolvedOutcome(
                     OperationStatus.FAILED, FailureCategory.TRANSIENT_PRE_SEND,
                     transientFailure.message(), AttemptOutcome.TRANSIENT_FAILURE, null);

@@ -7,6 +7,12 @@ import com.mppguard.persistence.entity.PaymentOperationEntity;
 import java.time.Instant;
 import java.util.UUID;
 
+/**
+ * Public representation of a payment operation.
+ *
+ * <p>The request fingerprint is deliberately absent: it is an internal
+ * idempotency detail whose exposure would leak payload information.
+ */
 public record PaymentOperationResponse(
         UUID id,
         String reference,
@@ -18,6 +24,9 @@ public record PaymentOperationResponse(
         FailureCategory failureCategory,
         String failureReason,
         int retryCount,
+        Instant nextAttemptAt,
+        Instant lastAttemptAt,
+        String simulationScenario,
         Instant createdAt,
         Instant updatedAt,
         boolean replayed) {
@@ -34,6 +43,9 @@ public record PaymentOperationResponse(
                 operation.getFailureCategory(),
                 operation.getFailureReason(),
                 operation.getRetryCount(),
+                operation.getNextAttemptAt(),
+                operation.getLastAttemptAt(),
+                operation.getSimulationScenario(),
                 operation.getCreatedAt(),
                 operation.getUpdatedAt(),
                 replayed);
