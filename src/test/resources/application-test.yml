@@ -1,0 +1,39 @@
+# Test profile: workers are driven explicitly by the tests, never by the scheduler.
+# Every delay is short enough that a retry chain completes within a test, while
+# still exercising the real backoff arithmetic.
+mppguard:
+  idempotency:
+    purge-enabled: false
+
+  retry:
+    enabled: true
+    max-attempts: 3
+    initial-delay: PT0.01S
+    max-delay: PT0.05S
+    jitter-factor: 0.1
+    deadline: PT10M
+    worker:
+      enabled: false
+      batch-size: 20
+
+  reconciliation:
+    enabled: true
+    max-attempts: 3
+    interval: PT0S
+    batch-size: 50
+    worker:
+      enabled: false
+
+  recovery:
+    enabled: false
+    stale-processing-timeout: PT1M
+    batch-size: 50
+
+  simulation:
+    enabled: true
+    slow-response-delay: PT0.01S
+    reconciliation-verdict: CONFIRMED_SUCCESS
+
+logging:
+  level:
+    com.mppguard: WARN

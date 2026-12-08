@@ -1,0 +1,42 @@
+services:
+  postgres:
+    image: postgres:17
+    container_name: mpp-guard-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: mppguard
+      POSTGRES_USER: mppguard
+      POSTGRES_PASSWORD: localdev
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mppguard -d mppguard"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # Optional: run the whole stack in containers.
+  #   docker compose --profile app up --build
+  # Local development without Docker for the app stays the default:
+  #   docker compose up -d postgres && ./mvnw spring-boot:run
+  app:
+    profiles: ["app"]
+    build:
+      context: .
+    container_name: mpp-guard-app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/mppguard
+      DB_USERNAME: mppguard
+      DB_PASSWORD: localdev
+      MPPGUARD_SIMULATION_ENABLED: "true"
+    ports:
+      - "8080:8080"
+
+volumes:
+  postgres_data:

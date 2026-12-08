@@ -1,16 +1,16 @@
-# Compiled class file
+# ---------------------------------------------------------------------------
+# MPP Guard — .gitignore
+# Generated build output, local secrets and editor state must never be committed.
+# ---------------------------------------------------------------------------
+
+# Maven build output
+target/
+build/
+out/
+!.mvn/wrapper/maven-wrapper.jar
+
+# Compiled artifacts
 *.class
-
-# Log file
-*.log
-
-# BlueJ files
-*.ctxt
-
-# Mobile Tools for Java (J2ME)
-.mtj.tmp/
-
-# Package Files #
 *.jar
 *.war
 *.nar
@@ -19,6 +19,48 @@
 *.tar.gz
 *.rar
 
-# virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
+# Local secrets — never commit real credentials.
+# .env.example is committed as a template; these never are.
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.jks
+secrets/
+
+# Logs
+*.log
+logs/
 hs_err_pid*
 replay_pid*
+
+# Test and benchmark output
+/benchmark-results/
+/test-output/
+surefire-reports/
+failsafe-reports/
+*.hprof
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+!.vscode/settings.json.example
+.settings/
+.project
+.classpath
+.factorypath
+*.ctxt
+.mtj.tmp/
+nbproject/private/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Tooling scratch space
+.freebuff/
