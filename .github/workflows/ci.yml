@@ -6,11 +6,12 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Least privilege by default. Jobs that need more ask for it explicitly.
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -18,15 +19,35 @@ jobs:
     name: Build and test (Java 21, PostgreSQL via Testcontainers)
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    permissions:
+      contents: read
 
     steps:
+      # This repository uses the SHA-256 Git object format, so every commit id
+      # is 64 hex characters, not 40. actions/checkout 6.0.3 or later is needed:
+      # older versions only recognise a 40-character commit id and also create
+      # the local repository with the wrong object format.
+      #
+      # Checkout strategy:
+      #   pull_request       -> the PR head repository and head branch. Pass a
+      #                         branch name, never a commit id in `ref` (a 64-hex
+      #                         value is not recognised as a commit and is fetched
+      #                         as refs/heads/<value>, which does not exist).
+      #   push / dispatch    -> repository and ref of the triggering event.
+      #
+      # The synthetic refs/pull/<n>/merge commit is never requested: GitHub only
+      # creates it when the merge is cleanly computable, and a re-run of an old
+      # run asks for a merge commit that no longer exists.
+      #
+      # Fork PRs point at the fork repository, where the head branch does exist.
+      # The token is read-only on pull_request and no secrets are given to fork
+      # PRs, so untrusted code runs without credentials.
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
-          # For pull_request events, check out the real PR head commit instead of
-          # the synthetic refs/pull/<n>/merge commit, which can be un-fetchable.
-          # Push and workflow_dispatch keep the default ref (github.sha).
-          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+          repository: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          ref: ${{ github.event.pull_request.head.ref || github.ref }}
+          fetch-depth: 1
 
       - name: Set up Java 21
         uses: actions/setup-java@v4
@@ -35,17 +56,19 @@ jobs:
           java-version: "21"
           cache: maven
 
+      # The executable bit on mvnw can be lost on Windows checkouts and when the
+      # file is copied through an archive. Make it explicit instead of assuming it.
       - name: Make Maven Wrapper executable
         run: chmod +x mvnw
 
       - name: Verify build and tests
         # Testcontainers uses the Docker daemon that GitHub-hosted runners provide.
         # failIfNoTests=true means a build with zero executed tests fails.
-        run: ./mvnw -B verify
+        run: ./mvnw -B clean verify
 
       - name: Upload test reports on failure
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: surefire-reports
           path: target/surefire-reports/
@@ -56,17 +79,16 @@ jobs:
     name: Dependency review
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
+      # Read the manifest diff through the API; write the summary on the PR.
       contents: read
       pull-requests: write
     steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-        with:
-          # This job only runs for pull_request, so it always checks out the PR
-          # head commit rather than the synthetic merge commit.
-          ref: ${{ github.event.pull_request.head.sha }}
-
+      # No checkout step: dependency-review-action compares the dependency
+      # manifests of the base and head commits through the GitHub API and never
+      # needs a working tree. Removing it removes a fetch that can fail and
+      # keeps PR code out of this job entirely.
       - name: Review dependency changes
         uses: actions/dependency-review-action@v4
         with:

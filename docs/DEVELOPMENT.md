@@ -30,6 +30,31 @@ Plain Linux and macOS shells need no wrapper prefix:
 ./mvnw -B test
 ```
 
+## CI
+
+`.github/workflows/ci.yml` runs two jobs on every push to `main` or
+`feature/**`, every pull request and on manual dispatch:
+
+| Job | What it does |
+|---|---|
+| Build and test | `./mvnw -B clean verify` against a Testcontainers PostgreSQL 17 |
+| Dependency review | `actions/dependency-review-action`, fails on high severity |
+
+### SHA-256 repository
+
+This repository uses the **SHA-256** Git object format, so every commit id has
+**64** hexadecimal characters instead of 40. Consequences:
+
+- Git 2.30 or later is required to clone it (2.41 for an empty repository).
+  `git clone` detects the format; do not convert or re-init the repository.
+- Tools that assume a 40-character id break. `actions/checkout` supports
+  SHA-256 from **6.0.3**; this workflow uses `@v7`.
+- A 64-character id passed to the `ref` input of `actions/checkout` is not
+  recognised as a commit, so checkout fetches `refs/heads/<id>` and fails with
+  `couldn't find remote ref refs/heads/<id>`. Pass a branch name in `ref`.
+- The synthetic `refs/pull/<n>/merge` commit is not used, because re-running an
+  old workflow run can point at a merge commit that no longer exists.
+
 ## Everyday commands
 
 ```bash
