@@ -1,0 +1,54 @@
+spring:
+  application:
+    name: mpp-guard
+
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/mppguard}
+    username: ${DB_USERNAME:mppguard}
+    password: ${DB_PASSWORD:localdev}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    # Entities are validated against the migrated schema on startup.
+    # A mismatch fails fast instead of silently corrupting data.
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+
+  flyway:
+    enabled: true
+
+server:
+  port: 8080
+  error:
+    include-stacktrace: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+mppguard:
+  idempotency:
+    # How long an idempotency key protects against duplicate execution.
+    retention: ${MPPGUARD_IDEMPOTENCY_RETENTION:24h}
+    # The retention job never removes protection for a non-terminal operation.
+    purge-enabled: ${MPPGUARD_IDEMPOTENCY_PURGE_ENABLED:true}
+    purge-interval: PT10M
+    purge-batch-size: 500
+  mpp:
+    # MPP compatibility is unverified. The adapter stays disabled and refuses to run.
+    enabled: false
+
+logging:
+  level:
+    com.mppguard: INFO

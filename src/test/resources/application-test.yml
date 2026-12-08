@@ -1,0 +1,20 @@
+# Test profile. The datasource is supplied by Testcontainers, never by this file.
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: validate
+
+mppguard:
+  idempotency:
+    retention: 24h
+    # The retention service is exercised directly so no background thread races the assertions.
+    purge-enabled: false
+    purge-batch-size: 100
+  mpp:
+    enabled: false
+
+logging:
+  level:
+    com.mppguard: WARN
+    org.testcontainers: WARN
+    org.flywaydb: WARN
